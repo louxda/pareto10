@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pareto 10</title>
+<meta name="theme-color" content="#0f172a">
+<meta name="robots" content="noindex">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pareto 10">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root {
+  --bg: #0f172a; --card: #1e293b; --line: #334155;
+  --text: #f1f5f9; --dim: #a3b1c6; --teal: #14b8a6; --amber: #f59e0b;
+  --accent: var(--teal);
+}
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html { background: var(--bg); color-scheme: dark; }
+body {
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg); color: var(--text);
+  -webkit-text-size-adjust: 100%;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; touch-action: manipulation; }
+button:focus-visible, summary:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+main {
+  max-width: 480px; margin: 0 auto; min-height: 100dvh;
+  padding: calc(16px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));
+}
+h1 { font-size: 24px; line-height: 1.2; }
+h2 { font-size: 17px; margin: 26px 0 10px; }
+.dim { color: var(--dim); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.big {
+  width: 100%; min-height: 62px; border-radius: 16px; font-size: 20px; font-weight: 700;
+  background: var(--accent); color: #06201d;
+}
+.big:active, .soft:active { opacity: .75; }
+.soft { min-height: 52px; border-radius: 14px; background: var(--card); font-weight: 600; padding: 0 16px; }
+.sound { min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--card); font-size: 14px; font-weight: 600; }
+
+/* Home */
+.streak { display: flex; align-items: baseline; gap: 10px; margin: 18px 0 14px; }
+.streak b { font-size: 52px; line-height: 1; color: var(--teal); font-variant-numeric: tabular-nums; }
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 20px; }
+.day { text-align: center; font-size: 13px; color: var(--dim); }
+.day i {
+  display: grid; place-items: center; height: 38px; margin-top: 4px; border-radius: 10px;
+  background: var(--card); font-style: normal; font-size: 14px; border: 2px solid transparent;
+}
+.day.today { color: var(--text); font-weight: 700; }
+.day.today i { border-color: var(--teal); }
+.day.done i { background: var(--teal); color: #06201d; font-weight: 700; }
+.day.off i { background: none; font-size: 12px; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.seg button { min-height: 54px; border-radius: 14px; background: var(--card); font-weight: 700; border: 2px solid transparent; }
+.seg button[aria-pressed=true] { border-color: var(--teal); background: #134e4a; }
+#gearDesc { margin: 10px 0 12px; min-height: 46px; }
+#modes { margin-bottom: 14px; }
+#modes button { min-height: 46px; }
+#sunday { margin-bottom: 16px; padding: 14px 16px; border-radius: 14px; background: var(--card); }
+.habit { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 10px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+.habit input { width: 28px; height: 28px; flex: none; accent-color: var(--teal); }
+ol.stations { list-style: none; padding: 0; }
+ol.stations > li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+ol.stations p { font-size: 15px; color: var(--dim); }
+summary { font-size: 17px; font-weight: 700; padding: 14px 0; margin-top: 12px; cursor: pointer; }
+.log { display: flex; align-items: center; gap: 12px; min-height: 50px; border-bottom: 1px solid var(--line); }
+.log span:first-child { flex: 1; }
+.badge { font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: #134e4a; }
+.del { min-height: 44px; min-width: 64px; font-size: 14px; color: var(--dim); }
+
+/* Workout */
+#workout, #done { display: flex; flex-direction: column; min-height: 100dvh; }
+#workout.rest { --accent: var(--amber); }
+#workout.rest .big { color: #2a1a02; }
+#phase { color: var(--accent); font-size: 20px; font-weight: 800; }
+.ring { position: relative; width: min(56vw, 22dvh, 250px); aspect-ratio: 1; margin: 14px auto; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); display: block; }
+.ring circle { fill: none; stroke-width: 9; stroke: var(--card); }
+#arc { stroke: var(--accent); stroke-linecap: round; }
+#clock { position: absolute; inset: 0; display: grid; place-items: center; font-size: min(19vw, 8.5dvh, 84px); font-weight: 800; font-variant-numeric: tabular-nums; }
+#station { font-size: 28px; }
+#cue { margin: 2px 0 12px; }
+#flow { padding: 0; list-style: none; counter-reset: n; }
+#flow li { counter-increment: n; display: grid; grid-template-columns: 30px 1fr; padding: 7px 0; }
+#flow li::before { content: counter(n); color: var(--accent); font-weight: 800; font-size: 19px; }
+#flow b { display: block; font-size: 19px; line-height: 1.3; }
+#flow span { color: var(--dim); font-size: 15px; }
+.controls { margin-top: auto; padding-top: 14px; display: grid; gap: 10px; }
+.controls .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#done { justify-content: center; text-align: center; gap: 14px; }
+#done h1 { font-size: 34px; }
+#done .big { margin-top: 20px; }
+</style>
+</head>
+<body>
+
+<main id="home">
+  <div class="row">
+    <h1>Pareto 10</h1>
+    <button class="sound"></button>
+  </div>
+  <div class="streak"><b id="streak">0</b><span id="streakText"></span></div>
+  <div class="week" id="week"></div>
+  <p id="sunday" hidden><b>It's Sunday, so rest.</b><br><span class="dim">Your streak is safe. See you Monday.</span></p>
+
+  <div class="seg" id="gears" role="group" aria-label="Gear"></div>
+  <p id="gearDesc"></p>
+  <div class="seg" id="modes" role="group" aria-label="Gear 3 mode">
+    <button data-mode="Normal">Normal</button>
+    <button data-mode="Power">Power</button>
+  </div>
+  <button class="big" id="start"></button>
+
+  <h2>Daily extras</h2>
+  <div id="habits"></div>
+
+  <h2>The five stations</h2>
+  <ol class="stations" id="stations"></ol>
+
+  <details>
+    <summary>History</summary>
+    <div id="history"></div>
+  </details>
+</main>
+
+<main id="workout" hidden>
+  <div class="row">
+    <span id="phase" role="status"></span>
+    <button class="sound"></button>
+  </div>
+  <div class="ring" id="ring">
+    <svg viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="60" cy="60" r="54"/>
+      <circle id="arc" cx="60" cy="60" r="54" pathLength="1" stroke-dasharray="1"/>
+    </svg>
+    <div id="clock" role="timer"></div>
+  </div>
+  <h1 id="station"></h1>
+  <p id="cue" class="dim"></p>
+  <ol id="flow"></ol>
+  <div class="controls">
+    <button class="big" id="main"></button>
+    <div class="pair">
+      <button class="soft" id="end">End</button>
+      <button class="soft" id="skip">Skip</button>
+    </div>
+  </div>
+</main>
+
+<main id="done" hidden>
+  <h1>Workout done</h1>
+  <p id="doneText" class="dim"></p>
+  <button class="big" id="home-btn">Back to home</button>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
