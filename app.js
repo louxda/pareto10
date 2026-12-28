@@ -4,29 +4,38 @@ const REST_DAY = 0; // 0 = Sunday
 
 const STATIONS = [
   { name: 'Jungle Monkey', flow: [
-    ['Pull-ups', 'Or slow negatives. Leave 3 reps in the tank.'],
-    ['Dead hang', 'Straight into it. Grip and shoulders.'],
-    ['Knee raises', 'Knees to abs.'] ] },
+    ['Pull-ups', 'Or slow negatives. Leave 3 reps in the tank.', 'pullup'],
+    ['Dead hang', 'Straight into it. Grip and shoulders.', 'hang'],
+    ['Knee raises', 'Knees to abs.', 'knees'] ] },
   { name: 'Thick Thighs Matter', flow: [
-    ['Split squats', 'Both legs.'],
-    ['Mountain climbers', 'Fast, for cardio.'] ] },
+    ['Split squats', 'Both legs.', 'split'],
+    ['Mountain climbers', 'Fast, for cardio.', 'climber'] ] },
   { name: 'The Dive', flow: [
-    ['Pike push-ups', 'Hips high. Upper shoulders.'],
-    ['Side plank starfishes', 'Both sides. Coordination.'] ] },
+    ['Pike push-ups', 'Hips high. Upper shoulders.', 'pike'],
+    ['Side plank starfishes', 'Open your top arm and leg. Both sides.', 'starfish'] ] },
   { name: 'The Backpack', flow: [
-    ['Horizontal rows', 'On the rings. Mid-back and biceps.'],
-    ['Hamstring curls', 'On the ground.'] ] },
+    ['Horizontal rows', 'On the rings. Mid-back and biceps.', 'row'],
+    ['Hamstring curls', 'Hips up, walk your heels out and back.', 'curl'] ] },
   { name: 'Burpees', flow: [
-    ['Two sets of burpees', 'Jump, squat, kick out to a push-up. One fluid motion.'] ] },
+    ['Two sets of burpees', 'Jump, squat, kick out to a push-up. One fluid motion.', 'burpee'] ] },
 ];
 
+// Gears 2 to 4 share the same clock. The gear sets how hard you go.
 const GEARS = {
-  1: { name: 'Minimum viable habit', desc: 'For bad days. One rep per station, under a minute.', cue: 'Just one rep of each.' },
-  2: { name: 'Minimum effective dose', desc: 'Just enough to keep the muscle you have.', cue: 'Easy effort. Just enough to maintain.' },
-  3: { name: 'Standard dose', desc: 'Normal for strength, Power for explosive reps.' },
-  4: { name: 'Growth dose', desc: 'Every 2 weeks or so: more reps, a harder variation, or weight.', cue: 'More reps, a harder variation, or weight.' },
+  1: { name: 'Minimum viable habit', desc: 'No clock. Do one rep of each move, tap Done, next station. Under a minute, for bad days.', cue: 'Just one rep of each.' },
+  2: { name: 'Minimum effective dose', desc: 'Full timer, easy effort. A few reps of each move, then rest out the minute. Keeps the muscle you have.', cue: 'A few easy reps of each, then rest.' },
+  3: { name: 'Standard dose' },
+  4: { name: 'Growth dose', desc: 'Full timer, beat your usual. Add reps, try a harder variation, or add weight.', cue: 'Beat your usual: more reps, harder, or heavier.' },
 };
-const MODE_CUES = { Normal: 'Steady strength reps.', Power: 'Explode through every rep.' };
+const MODES = {
+  Normal: { desc: 'Full timer, steady strength reps at your usual effort.', cue: 'Steady strength reps.' },
+  Power: { desc: 'Full timer, explosive reps. Move up as fast as you can with good form. Trains quick reactions.', cue: 'Explode through every rep.' },
+};
+const gearInfo = (gear, mode) => ({ ...GEARS[gear], ...(gear === 3 && MODES[mode]) });
+
+// Today's suggestion. Growth every 2 weeks is the video's advice. The video leaves
+// Normal or Power up to you; every third workout is this app's own pick.
+const GROWTH_DAYS = 14, POWER_EVERY = 3;
 
 const HABITS = [
   { id: 'lava', label: 'Floor is lava: tiptoes in the bathroom' },
@@ -57,6 +66,19 @@ function streak() {
   }
 }
 
+function suggest() {
+  const key = iso(now()), past = db.log.filter(e => e.date < key);
+  if (past.length) {
+    const since = (past.findLast(e => e.gear === 4) || past[0]).date;
+    if (Math.round((parse(key) - parse(since)) / 864e5) >= GROWTH_DAYS)
+      return { gear: 4, why: "It's been 2 weeks, so push a little harder." };
+    const recent = past.slice(1 - POWER_EVERY);
+    if (recent.length === POWER_EVERY - 1 && recent.every(e => e.mode !== 'Power'))
+      return { gear: 3, mode: 'Power', why: 'Every third workout is a power day.' };
+  }
+  return { gear: 3, mode: 'Normal', why: 'A regular strength day.' };
+}
+
 // ---------- Home ----------
 const $ = id => document.getElementById(id);
 const show = id => {
@@ -81,9 +103,14 @@ function renderHome() {
       `<i>${ok ? '✓' : off ? 'Rest' : d.getDate()}</i></div>`;
   }).join('');
 
+  const pick = suggest(), info = gearInfo(db.gear, db.mode);
+  $('tip').hidden = isRest || done.has(key);
+  $('tipText').innerHTML = `<b>Today: ${gearLabel(pick.gear, pick.mode)}</b><br><span class="dim">${pick.why}</span>`;
+  $('use').hidden = db.gear === pick.gear && (pick.gear !== 3 || db.mode === pick.mode);
+
   $('gears').innerHTML = [1, 2, 3, 4].map(g =>
     `<button data-gear="${g}" aria-pressed="${db.gear === g}">Gear ${g}</button>`).join('');
-  $('gearDesc').innerHTML = `<b>${GEARS[db.gear].name}.</b> <span class="dim">${GEARS[db.gear].desc}</span>`;
+  $('gearDesc').innerHTML = `<b>${info.name}.</b> <span class="dim">${info.desc}</span>`;
   $('modes').hidden = db.gear !== 3;
   for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.mode === db.mode);
   $('start').textContent = isRest || done.has(key) ? 'Work out anyway' : 'Start workout';
@@ -91,9 +118,6 @@ function renderHome() {
   if (db.habits.date !== key) db.habits = { date: key, done: [] };
   $('habits').innerHTML = HABITS.map(h =>
     `<label class="habit"><input type="checkbox" data-habit="${h.id}"${db.habits.done.includes(h.id) ? ' checked' : ''}>${h.label}</label>`).join('');
-
-  $('stations').innerHTML = STATIONS.map((s, i) =>
-    `<li><b>${i + 1}. ${s.name}</b><p>${s.flow.map(f => f[0]).join(', then ').replace(/, then (\w)/g, (_, c) => ', then ' + c.toLowerCase())}</p></li>`).join('');
 
   $('history').innerHTML = db.log.slice(-14).reverse().map(e =>
     `<div class="log"><span>${parse(e.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</span>` +
@@ -111,6 +135,7 @@ function confirmTap(btn, ask, action) {
   setTimeout(() => { delete btn.dataset.armed; btn.textContent = label; }, 3000);
 }
 
+$('use').onclick = () => { const p = suggest(); db.gear = p.gear; if (p.mode) db.mode = p.mode; save(); renderHome(); };
 $('gears').onclick = e => { const g = +e.target.dataset.gear; if (g) { db.gear = g; save(); renderHome(); } };
 $('modes').onclick = e => { const m = e.target.dataset.mode; if (m) { db.mode = m; save(); renderHome(); } };
 $('habits').onchange = e => {
@@ -245,8 +270,8 @@ function renderPhase() {
     (S.phase === 'ready' ? 'Get ready' : resting ? 'Rest' : `Station ${S.i + 1} of ${STATIONS.length}`);
   $('ring').hidden = S.quick;
   $('station').textContent = (resting ? 'Up next: ' : '') + s.name;
-  $('cue').textContent = S.gear === 3 ? MODE_CUES[S.mode] : GEARS[S.gear].cue;
-  $('flow').innerHTML = s.flow.map(([name, note]) => `<li><div><b>${name}</b><span>${note}</span></div></li>`).join('');
+  $('cue').textContent = gearInfo(S.gear, S.mode).cue;
+  $('flow').innerHTML = s.flow.map(([name, note, fig]) => `<li>${figure(fig)}<div><b>${name}</b><span>${note}</span></div></li>`).join('');
   $('main').textContent = S.quick ? 'Done (1 rep)' : S.paused ? 'Resume' : 'Pause';
   $('skip').textContent = resting ? 'Skip rest' : 'Skip';
   $('skip').hidden = S.quick;
@@ -273,5 +298,7 @@ document.addEventListener('visibilitychange', () => {
   else if (!$('home').hidden) renderHome(); // new day, new checkboxes
 });
 
+$('stations').innerHTML = STATIONS.map((s, i) => `<li><b>${i + 1}. ${s.name}</b><div class="moves">` +
+  s.flow.map(([name, , fig]) => `<div>${figure(fig)}${name}</div>`).join('') + '</div></li>').join('');
 renderHome();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

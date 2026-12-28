@@ -61,7 +61,10 @@ h2 { font-size: 17px; margin: 26px 0 10px; }
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
 .seg button { min-height: 54px; border-radius: 14px; background: var(--card); font-weight: 700; border: 2px solid transparent; }
 .seg button[aria-pressed=true] { border-color: var(--teal); background: #134e4a; }
-#gearDesc { margin: 10px 0 12px; min-height: 46px; }
+#gearDesc { margin: 10px 0 12px; min-height: 70px; }
+#tip { margin-bottom: 14px; padding: 12px 14px; border-radius: 14px; background: var(--card); }
+#use { flex: none; min-height: 44px; padding: 0 18px; border-radius: 12px; background: var(--teal); color: #06201d; font-weight: 700; }
+.guide p { margin-bottom: 12px; }
 #modes { margin-bottom: 14px; }
 #modes button { min-height: 46px; }
 #sunday { margin-bottom: 16px; padding: 14px 16px; border-radius: 14px; background: var(--card); }
@@ -69,7 +72,13 @@ h2 { font-size: 17px; margin: 26px 0 10px; }
 .habit input { width: 28px; height: 28px; flex: none; accent-color: var(--teal); }
 ol.stations { list-style: none; padding: 0; }
 ol.stations > li { padding: 12px 0; border-bottom: 1px solid var(--line); }
-ol.stations p { font-size: 15px; color: var(--dim); }
+.moves { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 6px; font-size: 14px; line-height: 1.25; color: var(--dim); text-align: center; }
+.fig { display: block; width: 100%; fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 5; }
+.fig .prop { stroke: #64748b; stroke-width: 2; }
+.fig .far { stroke: #7c8ba1; }
+.fig .near { stroke: var(--text); }
+.fig .torso { stroke: var(--accent); stroke-width: 7; }
+.fig .head { fill: var(--text); }
 summary { font-size: 17px; font-weight: 700; padding: 14px 0; margin-top: 12px; cursor: pointer; }
 .log { display: flex; align-items: center; gap: 12px; min-height: 50px; border-bottom: 1px solid var(--line); }
 .log span:first-child { flex: 1; }
@@ -81,18 +90,18 @@ summary { font-size: 17px; font-weight: 700; padding: 14px 0; margin-top: 12px; 
 #workout.rest { --accent: var(--amber); }
 #workout.rest .big { color: #2a1a02; }
 #phase { color: var(--accent); font-size: 20px; font-weight: 800; }
-.ring { position: relative; width: min(56vw, 22dvh, 250px); aspect-ratio: 1; margin: 14px auto; }
+.ring { position: relative; width: min(56vw, 19dvh, 250px); aspect-ratio: 1; margin: 14px auto; }
 .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); display: block; }
 .ring circle { fill: none; stroke-width: 9; stroke: var(--card); }
 #arc { stroke: var(--accent); stroke-linecap: round; }
-#clock { position: absolute; inset: 0; display: grid; place-items: center; font-size: min(19vw, 8.5dvh, 84px); font-weight: 800; font-variant-numeric: tabular-nums; }
+#clock { position: absolute; inset: 0; display: grid; place-items: center; font-size: min(19vw, 7.5dvh, 84px); font-weight: 800; font-variant-numeric: tabular-nums; }
 #station { font-size: 28px; }
 #cue { margin: 2px 0 12px; }
 #flow { padding: 0; list-style: none; counter-reset: n; }
-#flow li { counter-increment: n; display: grid; grid-template-columns: 30px 1fr; padding: 7px 0; }
+#flow li { counter-increment: n; display: grid; grid-template-columns: 14px 84px 1fr; gap: 8px; align-items: center; padding: 3px 0; }
 #flow li::before { content: counter(n); color: var(--accent); font-weight: 800; font-size: 19px; }
-#flow b { display: block; font-size: 19px; line-height: 1.3; }
-#flow span { color: var(--dim); font-size: 15px; }
+#flow b { display: block; font-size: 18px; line-height: 1.3; }
+#flow span { display: block; color: var(--dim); font-size: 14px; line-height: 1.3; }
 .controls { margin-top: auto; padding-top: 14px; display: grid; gap: 10px; }
 .controls .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 #done { justify-content: center; text-align: center; gap: 14px; }
@@ -111,6 +120,7 @@ summary { font-size: 17px; font-weight: 700; padding: 14px 0; margin-top: 12px; 
   <div class="week" id="week"></div>
   <p id="sunday" hidden><b>It's Sunday, so rest.</b><br><span class="dim">Your streak is safe. See you Monday.</span></p>
 
+  <div class="row" id="tip"><p id="tipText"></p><button id="use">Use</button></div>
   <div class="seg" id="gears" role="group" aria-label="Gear"></div>
   <p id="gearDesc"></p>
   <div class="seg" id="modes" role="group" aria-label="Gear 3 mode">
@@ -125,6 +135,13 @@ summary { font-size: 17px; font-weight: 700; padding: 14px 0; margin-top: 12px; 
   <h2>The five stations</h2>
   <ol class="stations" id="stations"></ol>
 
+  <details class="guide">
+    <summary>How the gears work</summary>
+    <p>Gears 2, 3 and 4 use the same timer and the same moves. The gear is how hard you go in each minute. Gear 1 drops the timer.</p>
+    <p><b>Pick by how you feel.</b> <span class="dim">Bad day: Gear 1. Busy or tired: Gear 2. Most days: Gear 3.</span></p>
+    <p><b>Growth, every 2 weeks.</b> <span class="dim">When Gear 3 starts to feel easy, Gear 4 is where you step it up.</span></p>
+    <p><b>Power, every third workout.</b> <span class="dim">About twice a week. The video leaves this up to you each day, so the schedule is this app's suggestion.</span></p>
+  </details>
   <details>
     <summary>History</summary>
     <div id="history"></div>
@@ -161,6 +178,7 @@ summary { font-size: 17px; font-weight: 700; padding: 14px 0; margin-top: 12px; 
   <button class="big" id="home-btn">Back to home</button>
 </main>
 
+<script src="figures.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

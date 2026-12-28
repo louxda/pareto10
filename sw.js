@@ -1,7 +1,7 @@
 // Opens instantly from the saved copy (works offline), then refreshes it in the
 // background, so a new version shows up the second time you open the app.
 const CACHE = 'pareto10';
-const FILES = ['./', 'index.html', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const FILES = ['./', 'index.html', 'app.js', 'figures.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   self.skipWaiting();
