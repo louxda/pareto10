@@ -1,5 +1,6 @@
 // ---------- The workout. Edit this part to change exercises or timing. ----------
 const SECONDS = { ready: 5, work: 60, rest: 60 };
+const MARK_EVERY = 20; // during work, beep this often as a nudge to move to the next exercise
 const REST_DAY = 0; // 0 = Sunday
 const DAY_STARTS = 2; // a new day begins at 2 AM, so late-night workouts count for the day before
 
@@ -217,6 +218,7 @@ function beep(freq, len, delay = 0) {
   o.start(t); o.stop(t + len);
 }
 const tickCue = () => { beep(880, 0.12); navigator.vibrate?.(100); };
+const markCue = () => { beep(587, 0.45); navigator.vibrate?.(250); }; // lower and longer than the countdown
 const switchCue = () => { beep(1175, 0.25); beep(1175, 0.4, 0.32); navigator.vibrate?.([200, 100, 200]); };
 
 async function keepAwake(on) {
@@ -298,6 +300,7 @@ function tick() {
   if (!S) return;
   const sec = Math.ceil((S.endAt - t) / 1000);
   if (sec <= 3 && sec !== S.beeped) { S.beeped = sec; tickCue(); }
+  else if (S.phase === 'work' && sec < SECONDS.work && sec % MARK_EVERY === 0 && sec !== S.beeped) { S.beeped = sec; markCue(); }
   renderClock();
 }
 setInterval(tick, 200);

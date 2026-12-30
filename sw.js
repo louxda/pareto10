@@ -1,6 +1,6 @@
 // Opens instantly from the saved copy, so it works offline. To release a new
 // version, bump VERSION: the phone then downloads all the files together and switches over.
-const VERSION = 3;
+const VERSION = 4;
 const CACHE = `pareto10-v${VERSION}`;
 const FILES = ['./', 'index.html', 'app.js', 'figures.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
