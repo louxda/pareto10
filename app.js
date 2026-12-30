@@ -1,6 +1,7 @@
 // ---------- The workout. Edit this part to change exercises or timing. ----------
 const SECONDS = { ready: 5, work: 60, rest: 60 };
 const REST_DAY = 0; // 0 = Sunday
+const DAY_STARTS = 2; // a new day begins at 2 AM, so late-night workouts count for the day before
 
 const STATIONS = [
   { name: 'Jungle Monkey', flow: [
@@ -50,10 +51,11 @@ const db = Object.assign(
 const save = () => localStorage.setItem(KEY, JSON.stringify(db));
 navigator.storage?.persist?.();
 
-// ---------- Dates (always the phone's local calendar day) ----------
+// ---------- Dates (the phone's local time, with days running 2 AM to 2 AM) ----------
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const now = () => new Date(Date.now());
+const now = () => { const d = new Date(Date.now()); d.setHours(d.getHours() - DAY_STARTS); return d; };
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const nice = s => parse(s).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 
 function streak() {
@@ -99,8 +101,9 @@ function renderHome() {
   const monday = addDays(today, -((today.getDay() + 6) % 7));
   $('week').innerHTML = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((name, i) => {
     const d = addDays(monday, i), k = iso(d), ok = done.has(k), off = d.getDay() === REST_DAY && !ok;
-    return `<div class="day${ok ? ' done' : ''}${off ? ' off' : ''}${k === key ? ' today' : ''}">${name}` +
-      `<i>${ok ? '✓' : off ? 'Rest' : d.getDate()}</i></div>`;
+    return `<button class="day${ok ? ' done' : ''}${off ? ' off' : ''}${k === key ? ' today' : ''}" data-day="${k}"` +
+      `${k > key ? ' disabled' : ''} aria-label="${nice(k)}, ${ok ? 'done' : 'not logged'}">${name}` +
+      `<i>${ok ? '✓' : off ? 'Rest' : d.getDate()}</i></button>`;
   }).join('');
 
   const pick = suggest(), info = gearInfo(db.gear, db.mode);
@@ -120,8 +123,8 @@ function renderHome() {
     `<label class="habit"><input type="checkbox" data-habit="${h.id}"${db.habits.done.includes(h.id) ? ' checked' : ''}>${h.label}</label>`).join('');
 
   $('history').innerHTML = db.log.slice(-14).reverse().map(e =>
-    `<div class="log"><span>${parse(e.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</span>` +
-    `<span class="badge">${gearLabel(e.gear, e.mode)}</span><button class="del" data-del="${e.completedAt}">Delete</button></div>`).join('')
+    `<div class="log"><span>${nice(e.date)}</span>` +
+    `<span class="badge">${gearLabel(e.gear, e.mode)}</span><button class="del" data-edit="${e.completedAt}">Edit</button></div>`).join('')
     || '<p class="dim">Your last 14 workouts will show up here.</p>';
   renderSound();
 }
@@ -139,19 +142,61 @@ $('use').onclick = () => { const p = suggest(); db.gear = p.gear; if (p.mode) db
 $('gears').onclick = e => { const g = +e.target.dataset.gear; if (g) { db.gear = g; save(); renderHome(); } };
 $('modes').onclick = e => { const m = e.target.dataset.mode; if (m) { db.mode = m; save(); renderHome(); } };
 $('habits').onchange = e => {
-  if (db.habits.date !== iso(now())) return renderHome(); // left open past midnight
+  if (db.habits.date !== iso(now())) return renderHome(); // left open into a new day
   const id = e.target.dataset.habit, set = new Set(db.habits.done);
   e.target.checked ? set.add(id) : set.delete(id);
   db.habits.done = [...set];
   save();
 };
+
+// ---------- Logging or fixing a day by hand ----------
+const sortLog = () => db.log.sort((a, b) => a.date.localeCompare(b.date) || a.completedAt - b.completedAt);
+let form; // { date, gear, mode, entry } where entry is the workout being edited, if any
+
+function openLog(date, entry = db.log.findLast(e => e.date === date)) {
+  form = { date, entry, gear: entry?.gear || 3, mode: entry?.mode || 'Normal' };
+  renderLog();
+  if (!$('logger').open) $('logger').showModal();
+}
+function renderLog() {
+  const { date, entry, gear, mode } = form, today = iso(now()), ok = date && date <= today;
+  $('logTitle').textContent = entry ? 'Edit workout' : 'Log a workout';
+  $('logDate').max = today;
+  $('logDate').value = date;
+  $('logNote').textContent = !date ? 'Pick a day.' : !ok ? "That day hasn't happened yet." :
+    entry ? `${nice(date)} is logged as ${gearLabel(entry.gear, entry.mode)}.` : `Nothing logged for ${nice(date)} yet.`;
+  $('logGears').innerHTML = [1, 2, 3, 4].map(g =>
+    `<button data-gear="${g}" aria-pressed="${gear === g}">Gear ${g}</button>`).join('');
+  $('logModes').hidden = gear !== 3;
+  for (const b of $('logModes').children) b.setAttribute('aria-pressed', b.dataset.mode === mode);
+  $('logSave').textContent = entry ? 'Save changes' : 'Yes, I did it';
+  $('logSave').disabled = !ok;
+  $('logRemove').hidden = !entry;
+  $('logRemove').textContent = 'Remove';
+  delete $('logRemove').dataset.armed;
+}
+$('week').onclick = e => { const d = e.target.closest('[data-day]')?.dataset.day; if (d) openLog(d); };
+$('logPast').onclick = () => openLog(iso(addDays(now(), -1)));
 $('history').onclick = e => {
-  const id = e.target.dataset.del;
-  if (id) confirmTap(e.target, 'Sure?', () => {
-    db.log = db.log.filter(x => String(x.completedAt) !== id);
-    save(); renderHome();
-  });
+  const entry = db.log.find(x => String(x.completedAt) === e.target.dataset.edit);
+  if (entry) openLog(entry.date, entry);
 };
+$('logDate').onchange = e => openLog(e.target.value);
+$('logGears').onclick = e => { const g = +e.target.dataset.gear; if (g) { form.gear = g; renderLog(); } };
+$('logModes').onclick = e => { const m = e.target.dataset.mode; if (m) { form.mode = m; renderLog(); } };
+$('logSave').onclick = () => {
+  const { date, gear, entry } = form, mode = gear === 3 ? form.mode : undefined;
+  if (entry) Object.assign(entry, { gear, mode });
+  else db.log.push({ date, gear, mode, completedAt: Date.now() });
+  sortLog(); save(); renderHome();
+  $('logger').close();
+};
+$('logRemove').onclick = e => confirmTap(e.target, 'Tap again to remove', () => {
+  db.log = db.log.filter(x => x !== form.entry);
+  save(); renderHome();
+  $('logger').close();
+});
+$('logCancel').onclick = () => $('logger').close();
 
 // ---------- Sound, vibration, keeping the screen on ----------
 let audio, lock;
@@ -220,7 +265,7 @@ function advance(from) {
 
 function finish() {
   db.log.push({ date: S.date, gear: S.gear, mode: S.gear === 3 ? S.mode : undefined, completedAt: Date.now() });
-  db.log.sort((a, b) => a.completedAt - b.completedAt);
+  sortLog();
   save();
   switchCue();
   const n = streak();
@@ -295,10 +340,17 @@ $('home-btn').onclick = () => { renderHome(); show('home'); };
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   if (S) { tick(); if (S && !S.paused) { keepAwake(true); audio?.resume?.().catch(() => {}); } }
-  else if (!$('home').hidden) renderHome(); // new day, new checkboxes
+  else if (!$('home').hidden && !$('logger').open) renderHome(); // new day, new checkboxes
 });
 
 $('stations').innerHTML = STATIONS.map((s, i) => `<li><b>${i + 1}. ${s.name}</b><div class="moves">` +
   s.flow.map(([name, , fig]) => `<div>${figure(fig)}${name}</div>`).join('') + '</div></li>').join('');
 renderHome();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  const updating = !!navigator.serviceWorker.controller; // false on the very first visit
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    // New version is ready: switch to it, unless you're in the middle of something.
+    if (updating && !S && !$('home').hidden && !$('logger').open) location.reload();
+  });
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}

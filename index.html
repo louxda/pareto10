@@ -49,7 +49,9 @@ h2 { font-size: 17px; margin: 26px 0 10px; }
 .streak { display: flex; align-items: baseline; gap: 10px; margin: 18px 0 14px; }
 .streak b { font-size: 52px; line-height: 1; color: var(--teal); font-variant-numeric: tabular-nums; }
 .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 20px; }
-.day { text-align: center; font-size: 13px; color: var(--dim); }
+.day { padding: 0; text-align: center; font-size: 13px; color: var(--dim); }
+.day:disabled { cursor: default; opacity: .55; }
+.hint { margin: -10px 0 18px; font-size: 14px; color: var(--dim); }
 .day i {
   display: grid; place-items: center; height: 38px; margin-top: 4px; border-radius: 10px;
   background: var(--card); font-style: normal; font-size: 14px; border: 2px solid transparent;
@@ -85,6 +87,19 @@ summary { font-size: 17px; font-weight: 700; padding: 14px 0; margin-top: 12px; 
 .badge { font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: #134e4a; }
 .del { min-height: 44px; min-width: 64px; font-size: 14px; color: var(--dim); }
 
+/* Log or edit a day */
+dialog {
+  width: min(92vw, 420px); margin: auto; padding: 20px 18px; border: 1px solid var(--line); border-radius: 20px;
+  background: var(--bg); color: var(--text);
+}
+dialog::backdrop { background: rgb(0 0 0 / .65); }
+#logTitle { outline: none; }
+dialog .seg { margin-top: 12px; }
+dialog .big { margin: 18px 0 10px; }
+dialog .big:disabled { opacity: .4; }
+#logDate { display: block; width: 100%; min-height: 52px; margin: 14px 0 8px; padding: 0 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--text); font: inherit; font-size: 17px; }
+.pair { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
+
 /* Workout */
 #workout, #done { display: flex; flex-direction: column; min-height: 100dvh; }
 #workout.rest { --accent: var(--amber); }
@@ -103,7 +118,6 @@ summary { font-size: 17px; font-weight: 700; padding: 14px 0; margin-top: 12px; 
 #flow b { display: block; font-size: 18px; line-height: 1.3; }
 #flow span { display: block; color: var(--dim); font-size: 14px; line-height: 1.3; }
 .controls { margin-top: auto; padding-top: 14px; display: grid; gap: 10px; }
-.controls .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 #done { justify-content: center; text-align: center; gap: 14px; }
 #done h1 { font-size: 34px; }
 #done .big { margin-top: 20px; }
@@ -118,6 +132,7 @@ summary { font-size: 17px; font-weight: 700; padding: 14px 0; margin-top: 12px; 
   </div>
   <div class="streak"><b id="streak">0</b><span id="streakText"></span></div>
   <div class="week" id="week"></div>
+  <p class="hint">Did one without the app? Tap the day to log it.</p>
   <p id="sunday" hidden><b>It's Sunday, so rest.</b><br><span class="dim">Your streak is safe. See you Monday.</span></p>
 
   <div class="row" id="tip"><p id="tipText"></p><button id="use">Use</button></div>
@@ -144,9 +159,26 @@ summary { font-size: 17px; font-weight: 700; padding: 14px 0; margin-top: 12px; 
   </details>
   <details>
     <summary>History</summary>
+    <button class="soft" id="logPast">Log a past workout</button>
     <div id="history"></div>
   </details>
 </main>
+
+<dialog id="logger" aria-labelledby="logTitle">
+  <h1 id="logTitle" tabindex="-1" autofocus></h1>
+  <input type="date" id="logDate" aria-label="Day">
+  <p id="logNote" class="dim"></p>
+  <div class="seg" id="logGears" role="group" aria-label="Gear"></div>
+  <div class="seg" id="logModes" role="group" aria-label="Gear 3 mode">
+    <button data-mode="Normal">Normal</button>
+    <button data-mode="Power">Power</button>
+  </div>
+  <button class="big" id="logSave"></button>
+  <div class="pair">
+    <button class="soft" id="logCancel">Cancel</button>
+    <button class="soft" id="logRemove">Remove</button>
+  </div>
+</dialog>
 
 <main id="workout" hidden>
   <div class="row">
